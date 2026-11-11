@@ -39,8 +39,11 @@ shift $((OPTIND - 1))
 # word is matched literally: word1|word2|...
 pattern=
 for w in "$@"; do
-  w=$(printf '%s' "$w" | sed 's/[][\.^$*+?(){}|/]/\\&/g')
-  [[ $whole ]] && w="\\<$w\\>"
+  # Spaces match any run of whitespace, so a phrase still matches when a
+  # line break falls between its words.
+  w=$(printf '%s' "$w" | sed 's/[][\.^$*+?(){}|/]/\\&/g; s/[[:space:]]\{1,\}/[[:space:]]+/g')
+  # Portable word boundaries (BSD awk has no \< \>).
+  [[ $whole ]] && w="(^|[^[:alnum:]_])$w([^[:alnum:]_]|\$)"
   pattern+="${pattern:+|}$w"
 done
 
@@ -59,11 +62,11 @@ exclude=(! -name 'matches_*.md')
 tmp=$(mktemp)
 trap 'rm -f "$tmp"' EXIT
 
-find "$dir" "${depth[@]}" -type f -name '*.md' "${exclude[@]}" -print0 | sort -z |
-  PATTERN=$pattern xargs -0 -r gawk -v ic="$ignorecase" '
-    BEGIN { RS = ""; IGNORECASE = ic; pat = ENVIRON["PATTERN"] }
+find "$dir" ${depth[@]+"${depth[@]}"} -type f -name '*.md' "${exclude[@]}" -print0 | sort -z |
+  PATTERN=$pattern xargs -0 -r awk -v ic="$ignorecase" '
+    BEGIN { RS = ""; pat = ENVIRON["PATTERN"]; if (ic) pat = tolower(pat) }
     FNR == 1 { printed = 0 }
-    $0 ~ pat {
+    (ic ? tolower($0) : $0) ~ pat {
       if (!printed) { print "## " FILENAME "\n"; printed = 1; files++ }
       print $0 "\n"; n++
     }
