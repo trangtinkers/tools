@@ -64,13 +64,27 @@ trap 'rm -f "$tmp"' EXIT
 
 find "$dir" ${depth[@]+"${depth[@]}"} -type f -name '*.md' "${exclude[@]}" -print0 | sort -z |
   PATTERN=$pattern xargs -0 -r awk -v ic="$ignorecase" '
-    BEGIN { RS = ""; pat = ENVIRON["PATTERN"]; if (ic) pat = tolower(pat) }
-    FNR == 1 { printed = 0 }
-    (ic ? tolower($0) : $0) ~ pat {
-      if (!printed) { print "## " FILENAME "\n"; printed = 1; files++ }
-      print $0 "\n"; n++
+    # Test the paragraph collected so far, print it if it matches, reset.
+    function flush(  m) {
+      if (para != "") {
+        # Match on the text with lines joined and quote markers dropped,
+        # so a phrase split across quoted lines still matches.
+        m = para; gsub(/\\?\n[>[:space:]\\]*/, " ", m)
+        if (ic) m = tolower(m)
+        if (m ~ pat) {
+          if (!printed) { print "## " file "\n"; printed = 1; files++ }
+          print para "\n"; n++
+        }
+      }
+      para = ""
     }
-    END { printf "%d paragraphs from %d files\n", n, files > "/dev/stderr" }
+    BEGIN { pat = ENVIRON["PATTERN"]; if (ic) pat = tolower(pat) }
+    FNR == 1 { flush(); file = FILENAME; printed = 0 }
+    # A paragraph ends at a blank line, including blank lines inside email
+    # quotes (">", "> >", escaped "\>\>") and "\" hard-break-only lines.
+    /^[>[:space:]\\]*$/ { flush(); next }
+    { para = para (para == "" ? "" : "\n") $0 }
+    END { flush(); printf "%d paragraphs from %d files\n", n, files > "/dev/stderr" }
   ' > "$tmp"
 
 mv "$tmp" "$out"
