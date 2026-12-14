@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Bulk-extract every video in a YouTube playlist to Markdown using defuddle.
-# Each video becomes one note (frontmatter + transcript).
+# Each video becomes one note (frontmatter + description + transcript);
+# the description is added by yt-add-description.sh (same folder).
 #
 # Usage: ./yt-playlist-defuddle.sh <playlist-url> [output-dir] [lang]
 #   output-dir  defaults to ./<playlist title>
@@ -9,6 +10,8 @@
 # Requires: yt-dlp, node/npx (defuddle is run via npx).
 
 set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 
 PLAYLIST_URL="${1:?Usage: $0 <playlist-url> [output-dir] [lang]}"
 LANG_CODE="${3:-en}"
@@ -52,6 +55,9 @@ while IFS=$'\t' read -r idx id title; do
   echo "[$idx/$TOTAL] $title"
   if npx -y defuddle parse "https://www.youtube.com/watch?v=$id" \
        --markdown --frontmatter --lang "$LANG_CODE" -o "$file" 2>/dev/null && [[ -s "$file" ]]; then
+    # Replace defuddle's truncated <meta> description with the real one
+    # (summary + timestamps, links dropped).
+    "$SCRIPT_DIR/yt-add-description.sh" "$file" >/dev/null || echo "   ! no description added"
     ((ok++)) || true
   else
     echo "   ! failed: $id"; rm -f "$file"; ((failed++)) || true

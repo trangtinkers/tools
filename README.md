@@ -35,6 +35,18 @@ DELAY=5 ./yt-playlist-defuddle.sh "https://www.youtube.com/playlist?list=..." "N
 - Safe to re-run: videos that already have a non-empty note are skipped, so an interrupted run picks up where it left off.
 - Deleted and private videos are skipped.
 - A failed video doesn't stop the run; any partial file is removed and the failure is counted in the summary.
+- Each note gets a `## Description` section from `yt-add-description.sh` (below).
+
+## yt-add-description.sh
+
+Adds the video's description to notes made by `yt-playlist-defuddle.sh`: the summary and timestamps/chapters, without the block of links many channels put at the end. The description is cut at the first line of asterisks (`*******`) or the first line containing a link, and goes in a `## Description` section before `## Transcript`. Its first paragraph also replaces defuddle's truncated `description:` in the frontmatter.
+
+```bash
+./yt-add-description.sh ~/notes/My-Course          # every .md in a folder
+./yt-add-description.sh -f "001 - Some video.md"   # -f: redo a note that already has one
+```
+
+Notes that already have a `## Description` are skipped unless you pass `-f`. Needs `yt-dlp`.
 
 ## grep-paragraphs.sh
 
