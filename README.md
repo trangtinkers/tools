@@ -4,12 +4,12 @@ Small scripts I use day to day.
 
 ## yt-playlist-defuddle.sh
 
-Bulk-extracts every video in a YouTube playlist to Markdown using [defuddle](https://github.com/kepano/defuddle). Each video becomes one note with YAML frontmatter (title, author, published date, source, description) and a timestamped `## Transcript` section. Works well for dropping a playlist into an Obsidian vault.
+Bulk-extracts every video in a YouTube playlist to Markdown notes. Each note is made by `yt-note.sh` (below) from a [Knap](https://knap.md) template: frontmatter (title, author, published date, source), the video's description and a timestamped `## Transcript` section from [defuddle](https://github.com/kepano/defuddle). Works well for dropping a playlist into an Obsidian vault.
 
 ### Requirements
 
 - [yt-dlp](https://github.com/yt-dlp/yt-dlp) — `brew install yt-dlp`
-- Node.js (defuddle runs via `npx`, no install needed)
+- Node.js (defuddle and knap run via `npx`, no install needed)
 
 ### Usage
 
@@ -35,11 +35,22 @@ DELAY=5 ./yt-playlist-defuddle.sh "https://www.youtube.com/playlist?list=..." "N
 - Safe to re-run: videos that already have a non-empty note are skipped, so an interrupted run picks up where it left off.
 - Deleted and private videos are skipped.
 - A failed video doesn't stop the run; any partial file is removed and the failure is counted in the summary.
-- Each note gets a `## Description` section from `yt-add-description.sh` (below).
+- Set `TEMPLATE` to render the notes with another template.
+
+## yt-note.sh
+
+Makes one note for a YouTube video by rendering a Knap template with defuddle's data (title, author, transcript) plus yt-dlp's full description and upload date.
+
+```bash
+./yt-note.sh "https://www.youtube.com/watch?v=..." note.md
+TEMPLATE=templates/other.md LANG_CODE=fr ./yt-note.sh "https://www.youtube.com/watch?v=..." note.md
+```
+
+The default template, [templates/wildberger.md](templates/wildberger.md), is for NJ Wildberger's lectures: it keeps the description's summary and timestamps and cuts it at the line of asterisks (or the first link) where his block of links begins. Check a template with `npx knap validate templates/wildberger.md`.
 
 ## yt-add-description.sh
 
-Adds the video's description to notes made by `yt-playlist-defuddle.sh`: the summary and timestamps/chapters, without the block of links many channels put at the end. The description is cut at the first line of asterisks (`*******`) or the first line containing a link, and goes in a `## Description` section before `## Transcript`. Its first paragraph also replaces defuddle's truncated `description:` in the frontmatter.
+Adds the video's description to existing notes (made before `yt-note.sh` existed): the summary and timestamps/chapters, without the block of links many channels put at the end. The description is cut at the first line of asterisks (`*******`) or the first line containing a link, and goes in a `## Description` section before `## Transcript`. Its first paragraph also replaces defuddle's truncated `description:` in the frontmatter.
 
 ```bash
 ./yt-add-description.sh ~/notes/My-Course          # every .md in a folder

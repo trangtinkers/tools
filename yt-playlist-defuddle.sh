@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
-# Bulk-extract every video in a YouTube playlist to Markdown using defuddle.
-# Each video becomes one note (frontmatter + description + transcript);
-# the description is added by yt-add-description.sh (same folder).
+# Bulk-extract every video in a YouTube playlist to Markdown notes.
+# Each video becomes one note (frontmatter + description + transcript), made by
+# yt-note.sh (same folder) from a Knap template: set TEMPLATE to use another.
 #
 # Usage: ./yt-playlist-defuddle.sh <playlist-url> [output-dir] [lang]
 #   output-dir  defaults to ./<playlist title>
 #   lang        preferred transcript language, e.g. en (default: en)
 #
-# Requires: yt-dlp, node/npx (defuddle is run via npx).
+# Requires: yt-dlp, node/npx (defuddle and knap are run via npx).
 
 set -euo pipefail
 
@@ -47,17 +47,14 @@ while IFS=$'\t' read -r idx id title; do
     echo "[$idx/$TOTAL] skip (unavailable): $id"; ((skipped++)) || true; continue
   fi
 
-  file="$OUT_DIR/$(printf '%03d' "$idx") - $(sanitize "$title").md"
+  file="$OUT_DIR/$(printf '%03d' "$((10#$idx))") - $(sanitize "$title").md"
   if [[ -s "$file" ]]; then
     echo "[$idx/$TOTAL] exists, skipping: $title"; ((skipped++)) || true; continue
   fi
 
   echo "[$idx/$TOTAL] $title"
-  if npx -y defuddle parse "https://www.youtube.com/watch?v=$id" \
-       --markdown --frontmatter --lang "$LANG_CODE" -o "$file" 2>/dev/null && [[ -s "$file" ]]; then
-    # Replace defuddle's truncated <meta> description with the real one
-    # (summary + timestamps, links dropped).
-    "$SCRIPT_DIR/yt-add-description.sh" "$file" >/dev/null || echo "   ! no description added"
+  if LANG_CODE="$LANG_CODE" "$SCRIPT_DIR/yt-note.sh" "https://www.youtube.com/watch?v=$id" "$file" 2>/dev/null \
+       && [[ -s "$file" ]]; then
     ((ok++)) || true
   else
     echo "   ! failed: $id"; rm -f "$file"; ((failed++)) || true
