@@ -48,17 +48,6 @@ TEMPLATE=templates/other.md LANG_CODE=fr ./yt-note.sh "https://www.youtube.com/w
 
 The default template, [templates/wildberger.md](templates/wildberger.md), is for NJ Wildberger's lectures: it keeps the description's summary and timestamps and cuts it at the line of asterisks (or the first link) where his block of links begins. Check a template with `npx knap validate templates/wildberger.md`.
 
-## yt-add-description.sh
-
-Adds the video's description to existing notes (made before `yt-note.sh` existed): the summary and timestamps/chapters, without the block of links many channels put at the end. The description is cut at the first line of asterisks (`*******`) or the first line containing a link, and goes in a `## Description` section before `## Transcript`. Its first paragraph also replaces defuddle's truncated `description:` in the frontmatter.
-
-```bash
-./yt-add-description.sh ~/notes/My-Course          # every .md in a folder
-./yt-add-description.sh -f "001 - Some video.md"   # -f: redo a note that already has one
-```
-
-Notes that already have a `## Description` are skipped unless you pass `-f`. Needs `yt-dlp`.
-
 ## grep-paragraphs.sh
 
 Pulls every paragraph that mentions any of the given words out of a folder of Markdown files and writes them to one new Markdown file, grouped by source file. See [grep-paragraphs.md](grep-paragraphs.md) for options and examples.
