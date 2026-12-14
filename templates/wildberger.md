@@ -17,4 +17,4 @@ word_count: {{ wordCount }}
 
 ## Transcript
 
-{# defuddle's content is the embed, its truncated description, then the transcript: keep only the transcript. #}{{ content | replace:"/^[\s\S]*?\n## Transcript\n+/":"" }}
+{# defuddle's content is the embed, its truncated description, then the transcript: keep only the transcript. #}{% if content contains "## Transcript" %}{{ content | replace:"/^[\s\S]*?\n## Transcript\n+/":"" }}{% else %}_No transcript: the video has no captions on YouTube._{% endif %}
